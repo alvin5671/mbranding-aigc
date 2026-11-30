@@ -10,6 +10,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
   <link id="portalCss" rel="stylesheet" href="portal.css">
+  <style id="worksTplStyle">
+    /* T-21: works drawer template gallery only. Existing .dw-* rules unchanged. */
+    .works-sec{margin:18px 0 4px}
+    .works-sec-k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;color:var(--clay);text-transform:uppercase;margin:0 0 4px}
+    .works-sec h5{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--ink);line-height:1.3}
+    .works-lead{font-size:13.5px;color:var(--ink-2);margin:16px 0 0}
+    .works-grid{display:grid;grid-template-columns:1fr;gap:12px}
+    .works-grid .dw-card{margin-bottom:0}
+    .works-grid .dw-card h4{font-size:16px}
+    .dw-video-tpl{
+      display:block;
+      width:100%;
+      max-height:70vh;
+      height:auto;
+      margin:12px auto 0;
+      border-radius:12px;
+      background:#1a1510;
+      aspect-ratio:496 / 864;
+    }
+    .dw-video-tpl.is-wide{aspect-ratio:560 / 752}
+    .dw-video-feat{width:min(100%, calc(70vh * 496 / 864))}
+    @media (min-width:480px){
+      .works-grid{grid-template-columns:1fr 1fr}
+    }
+  </style>
   <style id="courseStyle"></style>
   <style id="gateAuxStyle">
     .boot-mask{min-height:100vh;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-size:13px;color:#efe3c2;letter-spacing:.12em}
@@ -587,6 +612,101 @@
               <h4>个人 IP</h4>
               <p class="dw-sub">老板、创作者日常观点</p>
               <video class="dw-video" controls playsinline preload="metadata" poster="demo_ip_poster.jpg?v=2" src="demo_ip.mp4?v=2"></video>
+            </div>
+            <p class="works-lead">课程模板示范片，按场景分类，点开即可播放。</p>
+            <div class="works-sec">
+              <div class="works-sec-k">PREVIEW</div>
+              <h5>课程总预览</h5>
+              <div class="dw-card">
+                <div class="dw-tag">PREVIEW</div>
+                <h4>课程总预览</h4>
+                <p class="dw-sub">11 支模板示范一览</p>
+                <video class="dw-video-tpl dw-video-feat" controls playsinline preload="none" poster="works/preview.jpg?v=t21" src="works/preview.mp4?v=t21"></video>
+              </div>
+            </div>
+            <div class="works-sec">
+              <div class="works-sec-k">PRODUCT</div>
+              <h5>产品广告</h5>
+              <div class="works-grid">
+                <div class="dw-card">
+                  <div class="dw-tag">PRODUCT 01</div>
+                  <h4>香水广告</h4>
+                  <p class="dw-sub">产品特写</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/perfume.jpg?v=t21" src="works/perfume.mp4?v=t21"></video>
+                </div>
+                <div class="dw-card">
+                  <div class="dw-tag">PRODUCT 02</div>
+                  <h4>饮品种草</h4>
+                  <p class="dw-sub">达人带货</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/beverage_promotion.jpg?v=t21" src="works/beverage_promotion.mp4?v=t21"></video>
+                </div>
+                <div class="dw-card">
+                  <div class="dw-tag">PRODUCT 03</div>
+                  <h4>撞色领 Polo</h4>
+                  <p class="dw-sub">服饰卖点</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/collar_t.jpg?v=t21" src="works/collar_t.mp4?v=t21"></video>
+                </div>
+              </div>
+            </div>
+            <div class="works-sec">
+              <div class="works-sec-k">FASHION</div>
+              <h5>穿搭和时尚</h5>
+              <div class="works-grid">
+                <div class="dw-card">
+                  <div class="dw-tag">FASHION 01</div>
+                  <h4>连衣裙穿搭</h4>
+                  <p class="dw-sub">出镜讲解</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/fashion_outfit.jpg?v=t21" src="works/fashion_outfit.mp4?v=t21"></video>
+                </div>
+                <div class="dw-card">
+                  <div class="dw-tag">FASHION 02</div>
+                  <h4>开门造型</h4>
+                  <p class="dw-sub">Lookbook</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/door_reveal_lookbook.jpg?v=t21" src="works/door_reveal_lookbook.mp4?v=t21"></video>
+                </div>
+                <div class="dw-card">
+                  <div class="dw-tag">FASHION 03</div>
+                  <h4>扇子转场</h4>
+                  <p class="dw-sub">俯拍换装</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/fan_transition.jpg?v=t21" src="works/fan_transition.mp4?v=t21"></video>
+                </div>
+              </div>
+            </div>
+            <div class="works-sec">
+              <div class="works-sec-k">PERSONAL IP</div>
+              <h5>个人 IP 和职业形象</h5>
+              <div class="works-grid">
+                <div class="dw-card">
+                  <div class="dw-tag">IP 01</div>
+                  <h4>理财顾问</h4>
+                  <p class="dw-sub">职业出镜</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/financial_advisor.jpg?v=t21" src="works/financial_advisor.mp4?v=t21"></video>
+                </div>
+                <div class="dw-card">
+                  <div class="dw-tag">IP 02</div>
+                  <h4>AI 演员</h4>
+                  <p class="dw-sub">角色出演</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/ai_actor.jpg?v=t21" src="works/ai_actor.mp4?v=t21"></video>
+                </div>
+                <div class="dw-card">
+                  <div class="dw-tag">IP 03</div>
+                  <h4>自拍口播</h4>
+                  <p class="dw-sub">街头观点</p>
+                  <video class="dw-video-tpl is-wide" controls playsinline preload="none" poster="works/selfie_mode.jpg?v=t21" src="works/selfie_mode.mp4?v=t21"></video>
+                </div>
+              </div>
+            </div>
+            <div class="works-sec">
+              <div class="works-sec-k">REAL ESTATE</div>
+              <h5>房地产</h5>
+              <div class="works-grid">
+                <div class="dw-card">
+                  <div class="dw-tag">PROPERTY 01</div>
+                  <h4>公寓介绍</h4>
+                  <p class="dw-sub">室内讲解</p>
+                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/condominium.jpg?v=t21" src="works/condominium.mp4?v=t21"></video>
+                </div>
+              </div>
             </div>
           `
         },
