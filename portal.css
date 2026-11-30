@@ -1054,3 +1054,25 @@ a.hs,a.hs-label{text-decoration:none;color:inherit}
   .auth-center{padding:32px 24px 64px}
   .auth-card{padding:30px 28px}
 }
+
+/* T-15b: account + first-login activation */
+.btn-primary.is-loading{position:relative;opacity:.85;cursor:progress}
+.btn-primary.is-loading::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:t15spin .7s linear infinite}
+@keyframes t15spin{to{transform:rotate(360deg)}}
+.steps-mini{display:flex;gap:6px;list-style:none;margin:4px 0 14px;padding:0;font-size:12px;counter-reset:st}
+.steps-mini li{flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(21,25,22,.16);color:inherit;opacity:.6;counter-increment:st}
+.steps-mini li::before{content:counter(st) ". "}
+.steps-mini li.is-on{opacity:1;border-color:currentColor;font-weight:700}
+.act-account{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:10px;border:1px solid rgba(21,25,22,.16);font-size:13.5px;word-break:break-all}
+.act-account b{font-weight:700}
+.act-note{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:rgba(192,121,77,.14);border:1px solid rgba(192,121,77,.45);font-size:13px;line-height:1.65}
+.act-note p{margin:0}
+.act-note p+p{margin-top:6px}
+.link-btn{background:none;border:0;padding:6px 0;color:inherit;text-decoration:underline;cursor:pointer;font-size:13px;opacity:.85}
+.auth-page button.nav-pill{font:inherit;cursor:pointer;background:transparent}
+/* T-15c: case-sensitive code input, payment-email note, support tip */
+#code{text-transform:none}
+.pay-email-note b{color:#8a3d12}
+.support-tip{margin-top:6px;font-size:12.5px;line-height:1.6;opacity:.95}
+.support-link{color:#1B5E4A;font-weight:700;text-decoration:underline;white-space:nowrap}
+.msg.is-err .support-link{color:inherit}
