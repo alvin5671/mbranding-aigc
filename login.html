@@ -15,7 +15,7 @@
     <a class="studio-logo latin" href="./index.html"><span class="studio-dot"></span>M BRANDING.AIGC</a>
     <nav class="studio-nav">
       <a href="./index.html">返回课程介绍</a>
-      <a class="nav-pill" href="./register.html">注册激活</a>
+      <a class="nav-pill" href="./register.html">注册账号</a>
     </nav>
   </header>
 
@@ -23,7 +23,7 @@
     <div class="auth-card">
       <div class="dock-brand mono">STUDENT LOGIN</div>
       <h1>学员登录</h1>
-      <p class="sub">输入你注册课程时使用的邮箱和密码，进入《AI 分身视频实战课》。</p>
+      <p class="sub">输入你注册时使用的邮箱和密码。第一次登录需要输入激活码开通课程，之后登录直接进入。</p>
       <form id="loginForm">
         <div class="fg">
           <label for="email">邮箱</label>
@@ -38,7 +38,7 @@
       </form>
       <div class="dock-foot">
         <a href="./forgot.html">忘记密码？</a>
-        <a href="./register.html">有 Registration Code？去注册 →</a>
+        <a href="./register.html">还没有账号？去注册 →</a>
       </div>
     </div>
   </main>
@@ -49,13 +49,27 @@
   <script>
     (async function () {
       const { session, enrollment } = await window.checkActiveEnrollment();
-      if (session && enrollment) {
-        location.replace("./index.html");
+      if (session) {
+        location.replace(enrollment ? "./index.html" : "./activate.html");
         return;
       }
       const form = document.getElementById("loginForm");
       const btn = document.getElementById("submitBtn");
       const msg = document.getElementById("msgBox");
+      function showResend(email) {
+        let link = document.getElementById("resendBtn");
+        if (!link) {
+          link = document.createElement("button");
+          link.type = "button"; link.id = "resendBtn"; link.className = "link-btn";
+          link.textContent = "重新发送确认邮件";
+          msg.after(link);
+        }
+        link.onclick = async () => {
+          link.disabled = true;
+          await window.sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.pageUrl("activate.html") } });
+          link.textContent = "已重新发送，请查收邮件";
+        };
+      }
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         msg.className = "msg";
@@ -66,13 +80,16 @@
           const email = document.getElementById("email").value.trim().toLowerCase();
           const password = document.getElementById("password").value;
           const { error } = await window.sb.auth.signInWithPassword({ email, password });
-          if (error) throw new Error("邮箱或密码不正确，请检查后再试。");
-          const check = await window.checkActiveEnrollment();
-          if (!check.enrollment) {
-            await window.sb.auth.signOut();
-            throw new Error("此账号尚未完成课程激活，请使用 Registration Code 注册。");
+          if (error) {
+            if (error.code === "email_not_confirmed" || /not confirmed/i.test(error.message || "")) {
+              showResend(email);
+              throw new Error("这个邮箱还没确认。请先点击确认邮件里的链接，再登录。");
+            }
+            throw new Error("邮箱或密码不正确，请检查后再试。");
           }
-          location.replace("./index.html");
+          const check = await window.checkActiveEnrollment();
+          // First login (no active enrollment yet) -> activation code page.
+          location.replace(check.enrollment ? "./index.html" : "./activate.html");
         } catch (err) {
           msg.className = "msg is-err";
           msg.textContent = err.message || "登录失败，请重试。";
