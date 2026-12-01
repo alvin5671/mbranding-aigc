@@ -23,7 +23,8 @@ window.HEYAIGC_BASES = {
   });
 
   // T-15b: account = email + self-set password (Supabase Auth).
-  // Course access = server-side activation (Edge Function activate-course -> HeyAIGC).
+  // Course access = server-side enrollment row (Edge Function activate-course -> HeyAIGC -> claim_activation_and_enroll).
+  // T-25: no activation page any more. The code checked at sign-up is redeemed silently by ensureEnrollment().
   // Elvin 11-30: one message for every activation failure; the real reason is only in server logs.
   // T-22c: still ONE message for every activation failure (server returns one generic code).
   window.ACT_FAIL_MSG = "激活码不正确或与付款 Email 不符，请联系客服";
@@ -48,7 +49,7 @@ window.HEYAIGC_BASES = {
     return "注册失败，请稍后再试。";
   };
   window.pageUrl = function (name) { return new URL(name, location.href).href.split("#")[0].split("?")[0]; };
-  // T-22c: activation code is collected at sign-up and redeemed automatically on first login.
+  // T-22c/T-25: activation code is collected (and checked with HeyAIGC) at sign-up; the server redeems it silently.
   // Codes are case-sensitive: only trim, never change case (same as activateCourse / activate-course).
   window.normalizeActCode = function (v) { return String(v || "").trim(); };
   const PENDING_KEY = "mb_pending_activation";
@@ -77,7 +78,7 @@ window.HEYAIGC_BASES = {
   window.markAutoActivateTried = function (userId) { try { sessionStorage.setItem(AUTO_FLAG, String(userId)); } catch (_) {} };
 
   // T-22d: check e-mail + code with HeyAIGC BEFORE creating the account (verify only, does not use up the code;
-  // the code is still claimed on first login by activate-course). Only HTTP 2xx + status === true passes.
+  // the server re-checks and claims it via activate-course, see ensureEnrollment). Only HTTP 2xx + status === true passes.
   window.VERIFY_FAIL_MSG = "激活码不正确或与付款 Email 不符，请核对后再试。";
   window.VERIFY_UNAVAILABLE_MSG = "暂时无法核对激活码，请稍后再试或联系客服。";
   window.VERIFY_TIMEOUT_MS = 10000;
@@ -107,6 +108,8 @@ window.HEYAIGC_BASES = {
     const e = new Error(window.VERIFY_FAIL_MSG); e.kind = "invalid"; throw e;
   };
 
+  // T-25: emailRedirectTo stays activate.html on purpose: it is already in the Supabase redirect allow-list,
+  // and activate.html now only forwards to index.html (keeping the #session hash).
   window.signUpAccount = async function ({ email, password, activationCode, onStage }) {
     const code = window.normalizeActCode(activationCode);
     if (!code) throw new Error("请输入激活码。");
@@ -159,6 +162,59 @@ window.HEYAIGC_BASES = {
     btn.classList.toggle("is-loading", !!loading);
     btn.setAttribute("aria-busy", loading ? "true" : "false");
     if (text) btn.textContent = text;
+  };
+  // T-25: open the course with no activation page. If the logged-in user has no active enrollment yet,
+  // silently ask the server (activate-course) to redeem the code saved at sign-up. The SERVER re-verifies the
+  // code with HeyAIGC for the JWT's confirmed e-mail and writes the enrollment; the browser never grants access.
+  // At most one automatic try per login/tab (activate-course is rate limited: 5 per 15 min).
+  // Returns { session, enrollment, state: "none" | "active" | "auth" | "failed" | "no_code" }.
+  window.COURSE_OPEN_FAIL_MSG = "课程暂时无法开通，请联系客服并附上付款 Email 和订单截图";
+  window.ensureEnrollment = async function () {
+    const first = await window.checkActiveEnrollment();
+    if (!first.session) return { session: null, enrollment: null, state: "none" };
+    if (first.enrollment) return { session: first.session, enrollment: first.enrollment, state: "active" };
+    const session = first.session;
+    const code = window.getPendingCode(session);
+    if (!code) return { session, enrollment: null, state: "no_code" };
+    if (!window.autoActivateAllowed(session.user.id)) return { session, enrollment: null, state: "failed" };
+    window.markAutoActivateTried(session.user.id);
+    try {
+      await window.activateCourse(code);
+      window.clearPendingCode();
+    } catch (err) {
+      if (err && err.reason === "auth") {
+        try { await window.sb.auth.signOut(); } catch (_) {}
+        return { session: null, enrollment: null, state: "auth" };
+      }
+      return { session, enrollment: null, state: "failed" };
+    }
+    const again = await window.checkActiveEnrollment();
+    return { session: again.session, enrollment: again.enrollment, state: again.enrollment ? "active" : "failed" };
+  };
+  // T-25: plain message (no form) when the course could not be opened for a logged-in user.
+  window.renderCourseOpenFail = function (host, email) {
+    const cfgc = window.COURSE_CONFIG || {};
+    host.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "course-open-fail";
+    box.setAttribute("role", "alert");
+    box.style.cssText = "max-width:420px;margin:0 auto;padding:28px 24px;text-align:center;line-height:1.8;letter-spacing:.02em;font-family:'Noto Sans SC',sans-serif;font-size:15px";
+    const p1 = document.createElement("p");
+    p1.textContent = window.COURSE_OPEN_FAIL_MSG + "：";
+    const a = document.createElement("a");
+    a.className = "support-link"; a.style.color = "inherit";
+    a.href = cfgc.SUPPORT_URL || "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = "WhatsApp " + (cfgc.SUPPORT_LABEL || "");
+    p1.appendChild(a);
+    const p2 = document.createElement("p");
+    p2.style.cssText = "font-size:13px;opacity:.8;margin-top:8px";
+    p2.textContent = email ? ("当前账号：" + email) : "";
+    const out = document.createElement("button");
+    out.type = "button"; out.id = "openFailLogout"; out.textContent = "退出登录";
+    out.style.cssText = "margin-top:16px;padding:8px 18px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;font:inherit";
+    out.addEventListener("click", async () => { try { await window.sb.auth.signOut(); } catch (_) {} location.replace("./index.html"); });
+    box.append(p1, p2, out);
+    host.appendChild(box);
   };
   window.checkActiveEnrollment = async function () {
     const { data: { session } } = await window.sb.auth.getSession();
