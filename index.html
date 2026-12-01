@@ -11,14 +11,45 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
   <link id="portalCss" rel="stylesheet" href="portal.css">
   <style id="worksTplStyle">
-    /* T-21: works drawer template gallery only. Existing .dw-* rules unchanged. */
-    .works-sec{margin:18px 0 4px}
-    .works-sec-k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;color:var(--clay);text-transform:uppercase;margin:0 0 4px}
-    .works-sec h5{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--ink);line-height:1.3}
-    .works-lead{font-size:13.5px;color:var(--ink-2);margin:16px 0 0}
-    .works-grid{display:grid;grid-template-columns:1fr;gap:12px}
-    .works-grid .dw-card{margin-bottom:0}
-    .works-grid .dw-card h4{font-size:16px}
+    /* T-22: works drawer — 3 category tabs + horizontal scroll-snap carousel. */
+    .works-gallery{margin-top:4px}
+    .works-tabs{
+      display:flex;gap:8px;flex-wrap:nowrap;
+      margin:0 0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;
+    }
+    .works-tabs::-webkit-scrollbar{display:none}
+    .works-tab{
+      flex:none;
+      font-family:inherit;font-size:13px;font-weight:700;
+      padding:7px 14px;border-radius:999px;
+      border:1px solid var(--line-light,#e4e2d8);
+      background:#fff;color:var(--ink,#1b1f1c);
+      cursor:pointer;white-space:nowrap;line-height:1.3;
+    }
+    .works-tab.is-on,.works-tab[aria-selected="true"]{
+      background:var(--accent,#1B5E4A);
+      border-color:var(--accent,#1B5E4A);
+      color:#fff;
+    }
+    .works-pane{display:none;position:relative}
+    .works-pane.is-on{display:block}
+    .works-track{
+      display:flex;gap:12px;
+      overflow-x:auto;overflow-y:hidden;
+      scroll-snap-type:x mandatory;
+      scroll-behavior:smooth;
+      -webkit-overflow-scrolling:touch;
+      padding:2px 4px 14px;
+      scrollbar-width:none;
+    }
+    .works-track::-webkit-scrollbar{display:none}
+    .works-track .dw-card{
+      flex:0 0 min(78%, 320px);
+      scroll-snap-align:center;
+      margin-bottom:0;
+    }
+    .works-track .dw-card h4{font-size:16px}
     .dw-video-tpl{
       display:block;
       width:100%;
@@ -30,10 +61,27 @@
       aspect-ratio:496 / 864;
     }
     .dw-video-tpl.is-wide{aspect-ratio:560 / 752}
-    .dw-video-feat{width:min(100%, calc(70vh * 496 / 864))}
-    @media (min-width:480px){
-      .works-grid{grid-template-columns:1fr 1fr}
+    .works-arrow{
+      display:none;
+      position:absolute;top:46%;transform:translateY(-50%);
+      z-index:2;
+      width:36px;height:36px;padding:0;
+      border-radius:999px;
+      border:1px solid var(--line-light,#e4e2d8);
+      background:rgba(255,255,255,.94);
+      color:var(--ink,#1b1f1c);
+      cursor:pointer;
+      box-shadow:0 2px 8px rgba(0,0,0,.14);
+      place-items:center;
     }
+    .works-arrow svg{width:16px;height:16px;display:block}
+    .works-prev{left:2px}
+    .works-next{right:2px}
+    .works-arrow:disabled{opacity:.35;cursor:default}
+    @media (min-width:900px){
+      .works-arrow{display:grid}
+    }
+    a.enroll-modal-btn{text-decoration:none;color:#fff}
   </style>
   <style id="courseStyle"></style>
   <style id="gateAuxStyle">
@@ -138,7 +186,7 @@
       <a class="studio-logo" href="./index.html"><span class="studio-dot"></span>M BRANDING.AIGC</a>
       <nav class="studio-nav">
         <button type="button" class="hide-xs" data-open-drawer="works">作品</button>
-        <a href="./sales.html">课程介绍</a>
+        <a href="https://mbranding.heyaigc.com" target="_blank" rel="noopener">课程介绍</a>
         <a class="nav-community" href="https://t.me/+DM2kR9w0xlo1Mjll" target="_blank" rel="noopener noreferrer">加入社群</a>
       </nav>
     </header>
@@ -207,10 +255,10 @@
           <span class="lbl-en">WORKS</span>
         </span>
 
-        <a class="hs" id="hsCourse" href="./sales.html" aria-label="课程介绍">
+        <a class="hs" id="hsCourse" href="https://mbranding.heyaigc.com" target="_blank" rel="noopener" data-open-drawer="course" aria-label="课程介绍">
           <span class="hs-glow"></span>
         </a>
-        <a class="hs-label" href="./sales.html" data-open-drawer="course">
+        <a class="hs-label" href="https://mbranding.heyaigc.com" target="_blank" rel="noopener" data-open-drawer="course">
           <span class="lbl-zh">课程介绍</span>
           <span class="lbl-en">COURSE</span>
         </a>
@@ -231,14 +279,14 @@
           <span class="lbl-en">COMMUNITY</span>
         </a>
 
-        <button type="button" class="hs" id="hsCat" data-open-drawer="enroll" aria-label="报名">
+        <a class="hs" id="hsCat" href="https://mbranding.heyaigc.com/purchase" data-open-drawer="enroll" aria-label="报名">
           <span class="hs-glow"></span>
-        </button>
-        <span class="hs-label" data-open-drawer="enroll">
+        </a>
+        <a class="hs-label" href="https://mbranding.heyaigc.com/purchase" data-open-drawer="enroll">
           <span class="lbl-zh">报名</span>
           <span class="lbl-en">ENROLL · USD 49.90</span>
           <span class="hs-leader" aria-hidden="true"></span>
-        </span>
+        </a>
 
         <button type="button" class="hs hs-elvin" id="hsElvin" aria-label="和 Elvin 聊聊" aria-controls="talkBubble">
           <span class="hs-glow"></span>
@@ -289,7 +337,7 @@
           <li>零基础也能跟着做</li>
           <li>无需每月订阅课程</li>
         </ul>
-        <button type="button" class="enroll-modal-btn" id="enrollModalGo">立即报名 →</button>
+        <a class="enroll-modal-btn" id="enrollModalGo" href="https://mbranding.heyaigc.com/purchase">立即报名 →</a>
       </div>
     </div>
 
@@ -595,117 +643,113 @@
           t: "学完带走 3 支示范成品",
           html: `
             <p style="font-size:13.5px;color:var(--ink-2);margin-bottom:14px">报名附送 1400 HeyAIGC 积分（720P 每支 420 积分），课程手把手教你在下面 3 种真实商业场景直接套用模板出片：</p>
-            <div class="dw-card">
-              <div class="dw-tag">DEMO 01</div>
-              <h4>产品宣传</h4>
-              <p class="dw-sub">达人带货、种草</p>
-              <video class="dw-video" controls playsinline preload="metadata" poster="demo_product_poster.jpg?v=2" src="demo_product.mp4?v=2"></video>
-            </div>
-            <div class="dw-card">
-              <div class="dw-tag">DEMO 02</div>
-              <h4>服务宣传</h4>
-              <p class="dw-sub">顾问出镜讲解</p>
-              <video class="dw-video" controls playsinline preload="metadata" poster="demo_service_poster.jpg?v=2" src="demo_service.mp4?v=2"></video>
-            </div>
-            <div class="dw-card">
-              <div class="dw-tag">DEMO 03</div>
-              <h4>个人 IP</h4>
-              <p class="dw-sub">老板、创作者日常观点</p>
-              <video class="dw-video" controls playsinline preload="metadata" poster="demo_ip_poster.jpg?v=2" src="demo_ip.mp4?v=2"></video>
-            </div>
-            <p class="works-lead">课程模板示范片，按场景分类，点开即可播放。</p>
-            <div class="works-sec">
-              <div class="works-sec-k">PREVIEW</div>
-              <h5>课程总预览</h5>
-              <div class="dw-card">
-                <div class="dw-tag">PREVIEW</div>
-                <h4>课程总预览</h4>
-                <p class="dw-sub">11 支模板示范一览</p>
-                <video class="dw-video-tpl dw-video-feat" controls playsinline preload="none" poster="works/preview.jpg?v=t21" src="works/preview.mp4?v=t21"></video>
+            <div class="works-gallery">
+              <div class="works-tabs" role="tablist" aria-label="作品分类">
+                <button type="button" class="works-tab is-on" role="tab" aria-selected="true" data-cat="product">产品宣传</button>
+                <button type="button" class="works-tab" role="tab" aria-selected="false" data-cat="service">服务宣传</button>
+                <button type="button" class="works-tab" role="tab" aria-selected="false" data-cat="ip">IP 宣传</button>
               </div>
-            </div>
-            <div class="works-sec">
-              <div class="works-sec-k">PRODUCT</div>
-              <h5>产品广告</h5>
-              <div class="works-grid">
-                <div class="dw-card">
-                  <div class="dw-tag">PRODUCT 01</div>
-                  <h4>香水广告</h4>
-                  <p class="dw-sub">产品特写</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/perfume.jpg?v=t21" src="works/perfume.mp4?v=t21"></video>
+              <div class="works-pane is-on" data-cat="product" role="tabpanel">
+                <button type="button" class="works-arrow works-prev" aria-label="上一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <div class="works-track">
+                  <div class="dw-card">
+                    <div class="dw-tag">PREVIEW</div>
+                    <h4>课程总预览</h4>
+                    <p class="dw-sub">11 支模板示范一览</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/preview.jpg?v=t21" src="works/preview.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">DEMO 01</div>
+                    <h4>产品宣传</h4>
+                    <p class="dw-sub">达人带货、种草</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="demo_product_poster.jpg?v=2" src="demo_product.mp4?v=2"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">PRODUCT 01</div>
+                    <h4>香水广告</h4>
+                    <p class="dw-sub">产品特写</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/perfume.jpg?v=t21" src="works/perfume.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">PRODUCT 02</div>
+                    <h4>饮品种草</h4>
+                    <p class="dw-sub">达人带货</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/beverage_promotion.jpg?v=t21" src="works/beverage_promotion.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">PRODUCT 03</div>
+                    <h4>撞色领 Polo</h4>
+                    <p class="dw-sub">服饰卖点</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/collar_t.jpg?v=t21" src="works/collar_t.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">FASHION 01</div>
+                    <h4>连衣裙穿搭</h4>
+                    <p class="dw-sub">出镜讲解</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/fashion_outfit.jpg?v=t21" src="works/fashion_outfit.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">FASHION 02</div>
+                    <h4>开门造型</h4>
+                    <p class="dw-sub">Lookbook</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/door_reveal_lookbook.jpg?v=t21" src="works/door_reveal_lookbook.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">FASHION 03</div>
+                    <h4>扇子转场</h4>
+                    <p class="dw-sub">俯拍换装</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/fan_transition.jpg?v=t21" src="works/fan_transition.mp4?v=t21"></video>
+                  </div>
                 </div>
-                <div class="dw-card">
-                  <div class="dw-tag">PRODUCT 02</div>
-                  <h4>饮品种草</h4>
-                  <p class="dw-sub">达人带货</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/beverage_promotion.jpg?v=t21" src="works/beverage_promotion.mp4?v=t21"></video>
-                </div>
-                <div class="dw-card">
-                  <div class="dw-tag">PRODUCT 03</div>
-                  <h4>撞色领 Polo</h4>
-                  <p class="dw-sub">服饰卖点</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/collar_t.jpg?v=t21" src="works/collar_t.mp4?v=t21"></video>
-                </div>
+                <button type="button" class="works-arrow works-next" aria-label="下一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
               </div>
-            </div>
-            <div class="works-sec">
-              <div class="works-sec-k">FASHION</div>
-              <h5>穿搭和时尚</h5>
-              <div class="works-grid">
-                <div class="dw-card">
-                  <div class="dw-tag">FASHION 01</div>
-                  <h4>连衣裙穿搭</h4>
-                  <p class="dw-sub">出镜讲解</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/fashion_outfit.jpg?v=t21" src="works/fashion_outfit.mp4?v=t21"></video>
+              <div class="works-pane" data-cat="service" role="tabpanel">
+                <button type="button" class="works-arrow works-prev" aria-label="上一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <div class="works-track">
+                  <div class="dw-card">
+                    <div class="dw-tag">DEMO 02</div>
+                    <h4>服务宣传</h4>
+                    <p class="dw-sub">顾问出镜讲解</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="demo_service_poster.jpg?v=2" src="demo_service.mp4?v=2"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">PROPERTY 01</div>
+                    <h4>公寓介绍</h4>
+                    <p class="dw-sub">室内讲解</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/condominium.jpg?v=t21" src="works/condominium.mp4?v=t21"></video>
+                  </div>
                 </div>
-                <div class="dw-card">
-                  <div class="dw-tag">FASHION 02</div>
-                  <h4>开门造型</h4>
-                  <p class="dw-sub">Lookbook</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/door_reveal_lookbook.jpg?v=t21" src="works/door_reveal_lookbook.mp4?v=t21"></video>
-                </div>
-                <div class="dw-card">
-                  <div class="dw-tag">FASHION 03</div>
-                  <h4>扇子转场</h4>
-                  <p class="dw-sub">俯拍换装</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/fan_transition.jpg?v=t21" src="works/fan_transition.mp4?v=t21"></video>
-                </div>
+                <button type="button" class="works-arrow works-next" aria-label="下一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
               </div>
-            </div>
-            <div class="works-sec">
-              <div class="works-sec-k">PERSONAL IP</div>
-              <h5>个人 IP 和职业形象</h5>
-              <div class="works-grid">
-                <div class="dw-card">
-                  <div class="dw-tag">IP 01</div>
-                  <h4>理财顾问</h4>
-                  <p class="dw-sub">职业出镜</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/financial_advisor.jpg?v=t21" src="works/financial_advisor.mp4?v=t21"></video>
+              <div class="works-pane" data-cat="ip" role="tabpanel">
+                <button type="button" class="works-arrow works-prev" aria-label="上一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <div class="works-track">
+                  <div class="dw-card">
+                    <div class="dw-tag">DEMO 03</div>
+                    <h4>个人 IP</h4>
+                    <p class="dw-sub">老板、创作者日常观点</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="demo_ip_poster.jpg?v=2" src="demo_ip.mp4?v=2"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">IP 01</div>
+                    <h4>理财顾问</h4>
+                    <p class="dw-sub">职业出镜</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/financial_advisor.jpg?v=t21" src="works/financial_advisor.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">IP 02</div>
+                    <h4>AI 演员</h4>
+                    <p class="dw-sub">角色出演</p>
+                    <video class="dw-video-tpl" controls playsinline preload="none" poster="works/ai_actor.jpg?v=t21" src="works/ai_actor.mp4?v=t21"></video>
+                  </div>
+                  <div class="dw-card">
+                    <div class="dw-tag">IP 03</div>
+                    <h4>自拍口播</h4>
+                    <p class="dw-sub">街头观点</p>
+                    <video class="dw-video-tpl is-wide" controls playsinline preload="none" poster="works/selfie_mode.jpg?v=t21" src="works/selfie_mode.mp4?v=t21"></video>
+                  </div>
                 </div>
-                <div class="dw-card">
-                  <div class="dw-tag">IP 02</div>
-                  <h4>AI 演员</h4>
-                  <p class="dw-sub">角色出演</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/ai_actor.jpg?v=t21" src="works/ai_actor.mp4?v=t21"></video>
-                </div>
-                <div class="dw-card">
-                  <div class="dw-tag">IP 03</div>
-                  <h4>自拍口播</h4>
-                  <p class="dw-sub">街头观点</p>
-                  <video class="dw-video-tpl is-wide" controls playsinline preload="none" poster="works/selfie_mode.jpg?v=t21" src="works/selfie_mode.mp4?v=t21"></video>
-                </div>
-              </div>
-            </div>
-            <div class="works-sec">
-              <div class="works-sec-k">REAL ESTATE</div>
-              <h5>房地产</h5>
-              <div class="works-grid">
-                <div class="dw-card">
-                  <div class="dw-tag">PROPERTY 01</div>
-                  <h4>公寓介绍</h4>
-                  <p class="dw-sub">室内讲解</p>
-                  <video class="dw-video-tpl" controls playsinline preload="none" poster="works/condominium.jpg?v=t21" src="works/condominium.mp4?v=t21"></video>
-                </div>
+                <button type="button" class="works-arrow works-next" aria-label="下一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
               </div>
             </div>
           `
@@ -739,7 +783,7 @@
             <div style="font-size:12px;font-weight:700;color:var(--ink);margin:4px 0 6px">示范影片（产品 / 服务 / 个人 IP）</div>
             <p style="font-size:13px;color:var(--ink-2);margin-bottom:8px">课程覆盖三种真实场景：达人饮品种草、签证咨询口播、街头观点自拍，共三支示范短视频。</p>
             <button type="button" style="width:100%;margin:0 0 12px;padding:10px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;font-size:13.5px" id="drawerGoWorksBtn">看三支示范作品 →</button>
-            <button type="button" class="btn-primary" id="drawerBuyBtn">立即报名 · USD 49.90（待接入付款链接）</button>
+            <a class="btn-primary" id="drawerBuyBtn" href="https://mbranding.heyaigc.com/purchase">立即报名 · USD 49.90</a>
             <div class="ph-box">[占位] 正式付款按钮待接入 HeyAIGC Stripe Checkout；若你已收到 Registration Code，可点下方直接激活进入课程。</div>
             <button type="button" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;font-size:13.5px" id="drawerGoRegBtn">已有 Registration Code？去注册激活 →</button>
           `
@@ -779,7 +823,7 @@
               <div class="offer-sub">明码实价 · 含 HeyAIGC 账号 + 1400 积分 · 学完带走 3 支示范成品</div>
             </div>
             <p style="font-size:14px;color:var(--ink-2);margin:4px 0 12px">7 个短课（含 CapCut 剪辑实操），从人物设计、ChatGPT 定妆照到 HeyAIGC 竖屏成片。零基础按步骤自己做出来，不用自己写复杂 Prompt。</p>
-            <button type="button" class="btn-primary" id="drawerBuyBtn">立即报名 · USD 49.90（待接入付款链接）</button>
+            <a class="btn-primary" id="drawerBuyBtn" href="https://mbranding.heyaigc.com/purchase">立即报名 · USD 49.90</a>
             <div class="ph-box">[占位] 正式付款按钮待接入 HeyAIGC Stripe Checkout；若你已收到 Registration Code，可直接注册激活进入课程。</div>
             <button type="button" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;font-size:13.5px" id="drawerGoRegBtn">已有 Registration Code？去注册激活 →</button>
           `
@@ -808,14 +852,83 @@
         if (worksBtn) {
           worksBtn.addEventListener("click", () => { openDrawer("works"); drawer.scrollTop = 0; });
         }
-        const buyBtn = document.getElementById("drawerBuyBtn");
-        if (buyBtn) {
-          buyBtn.addEventListener("click", () => {
-            showToast("[占位] 正式 Stripe 付款链接待接入 HeyAIGC Funnel");
+        /* T-22: drawerBuyBtn is now an <a href=purchase>; do not intercept. */
+        if (key === "works") initWorksGallery();
+      }
+      function pauseDrawerVideos(root) {
+        (root || drawerBody).querySelectorAll("video").forEach(function (v) {
+          try { v.pause(); } catch (e) {}
+        });
+      }
+      function pauseOutOfView(track) {
+        if (!track) return;
+        const tr = track.getBoundingClientRect();
+        track.querySelectorAll("video").forEach(function (v) {
+          const r = v.getBoundingClientRect();
+          const vis = r.right > tr.left + 12 && r.left < tr.right - 12;
+          if (!vis && !v.paused) {
+            try { v.pause(); } catch (e) {}
+          }
+        });
+      }
+      function initWorksGallery() {
+        const root = drawerBody.querySelector(".works-gallery");
+        if (!root) return;
+        const tabs = root.querySelectorAll(".works-tab");
+        const panes = root.querySelectorAll(".works-pane");
+        function showCat(id) {
+          pauseDrawerVideos(root);
+          tabs.forEach(function (t) {
+            const on = t.dataset.cat === id;
+            t.classList.toggle("is-on", on);
+            t.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          panes.forEach(function (p) {
+            const on = p.dataset.cat === id;
+            p.classList.toggle("is-on", on);
+            if (on) {
+              const track = p.querySelector(".works-track");
+              if (track) track.scrollLeft = 0;
+            }
           });
         }
+        tabs.forEach(function (t) {
+          t.addEventListener("click", function () { showCat(t.dataset.cat); });
+        });
+        panes.forEach(function (p) {
+          const track = p.querySelector(".works-track");
+          const prev = p.querySelector(".works-prev");
+          const next = p.querySelector(".works-next");
+          if (!track) return;
+          function step() {
+            const card = track.querySelector(".dw-card");
+            const gap = parseFloat(getComputedStyle(track).gap) || 12;
+            return (card ? card.getBoundingClientRect().width : track.clientWidth * 0.78) + gap;
+          }
+          if (prev) prev.addEventListener("click", function () {
+            track.scrollBy({ left: -step(), behavior: "smooth" });
+          });
+          if (next) next.addEventListener("click", function () {
+            track.scrollBy({ left: step(), behavior: "smooth" });
+          });
+          let sto = 0;
+          track.addEventListener("scroll", function () {
+            clearTimeout(sto);
+            sto = setTimeout(function () { pauseOutOfView(track); }, 80);
+          }, { passive: true });
+        });
+        root.querySelectorAll("video").forEach(function (v) {
+          v.addEventListener("play", function () {
+            root.querySelectorAll("video").forEach(function (other) {
+              if (other !== v && !other.paused) {
+                try { other.pause(); } catch (e) {}
+              }
+            });
+          });
+        });
       }
       function closeDrawer() {
+        pauseDrawerVideos(drawerBody);
         drawerBg.classList.remove("is-open");
         drawer.classList.remove("is-open");
       }
@@ -880,7 +993,7 @@
           closeEnrollModal();
         }
       });
-      if (enrollModalGo) {
+      if (enrollModalGo && enrollModalGo.tagName !== "A") {
         enrollModalGo.addEventListener("click", function () {
           closeEnrollModal();
           openDrawer("enroll");
