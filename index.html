@@ -604,9 +604,11 @@
         if (password !== document.getElementById("drPwd2").value) {
           msg.className = "msg is-err"; msg.textContent = "两次输入的密码不一致，请确认。"; return;
         }
-        window.setBtnLoading(btn, true, "正在注册…");
+        if (btn.disabled) return; // T-22d: no double submit
+        window.setBtnLoading(btn, true, "正在核对激活码…");
         try {
-          const { needsConfirm, existing } = await window.signUpAccount({ email, password, activationCode });
+          const { needsConfirm, existing } = await window.signUpAccount({ email, password, activationCode,
+            onStage: (s) => window.setBtnLoading(btn, true, s === "verify" ? "正在核对激活码…" : "正在注册…") });
           if (existing) {
             msg.className = "msg is-err"; msg.textContent = window.EXISTING_EMAIL_MSG;
             window.setBtnLoading(btn, false, "注册账号 →"); return;
