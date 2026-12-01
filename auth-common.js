@@ -29,7 +29,8 @@ window.HEYAIGC_BASES = {
   // T-22c: still ONE message for every activation failure (server returns one generic code).
   window.ACT_FAIL_MSG = "激活码不正确或与付款 Email 不符，请联系客服";
   window.ACT_ALREADY_MSG = "已开通，直接进入课程";
-  window.EXISTING_EMAIL_MSG = "这个 Email 已注册，请直接登录（忘记密码可以重设）。";
+  // T-25b: only shown after the HeyAIGC check passed (signUp is never called otherwise).
+  window.EXISTING_EMAIL_MSG = "这个 Email 已注册，激活码已核对通过，请直接登录进入课程。";
   // T-22c: map Supabase Auth error codes to clear Chinese messages (sign-up).
   window.authErrorMsg = function (error) {
     const code = String((error && (error.code || error.error_code)) || "").toLowerCase();
@@ -116,6 +117,10 @@ window.HEYAIGC_BASES = {
     const cleanEmail = (email || "").trim().toLowerCase();
     if (onStage) onStage("verify");
     await window.verifyActivationCode(cleanEmail, code); // throws -> registration blocked, signUp NOT called
+    // T-25b: remember the verified {email, code} on this device BEFORE signUp, so an e-mail that is already
+    // registered (Supabase "repeated signup": nothing saved in user_metadata) can still be opened after login.
+    // Only used for the same logged-in e-mail; the server re-verifies with HeyAIGC before any enrollment.
+    window.savePendingCode(cleanEmail, code);
     if (onStage) onStage("signup");
     const { data, error } = await window.sb.auth.signUp({
       email: cleanEmail,
@@ -129,7 +134,6 @@ window.HEYAIGC_BASES = {
     }
     // Supabase returns an obfuscated user with no identities when the e-mail is already registered.
     const existing = !!(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
-    if (!existing) window.savePendingCode(cleanEmail, code);
     return { needsConfirm: !data.session, existing };
   };
   // Returns { ok: true, already?: boolean }. Throws Error with .reason "auth" (re-login) or "fail" (generic).
@@ -155,6 +159,8 @@ window.HEYAIGC_BASES = {
     if (res.ok && data.ok === true) return data;
     const e = new Error(window.ACT_FAIL_MSG);
     e.reason = data.code === "AUTH_REQUIRED" ? "auth" : "fail";
+    // T-25b: a real server answer of "activation failed" (HTTP 400) is definitive; network errors / 5xx are not.
+    e.definitive = res.status === 400 && data.code === "ACTIVATION_FAILED";
     throw e;
   };
   window.setBtnLoading = function (btn, loading, text) {
@@ -186,6 +192,7 @@ window.HEYAIGC_BASES = {
         try { await window.sb.auth.signOut(); } catch (_) {}
         return { session: null, enrollment: null, state: "auth" };
       }
+      if (err && err.definitive) window.clearPendingCode(); // T-25b: drop a code the server refused
       return { session, enrollment: null, state: "failed" };
     }
     const again = await window.checkActiveEnrollment();
