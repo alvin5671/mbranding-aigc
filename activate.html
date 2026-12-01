@@ -4,127 +4,16 @@
   <meta charset="utf-8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23232018%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23c0794d%27/%3E%3C/svg%3E">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>激活课程｜M Branding.aigc · AI 分身视频实战课</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
-  <link rel="stylesheet" href="portal.css">
-</head>
-<body class="auth-page">
-  <header class="studio-head">
-    <a class="studio-logo latin" href="./index.html"><span class="studio-dot"></span>M BRANDING.AIGC</a>
-    <nav class="studio-nav">
-      <a href="./index.html">返回课程介绍</a>
-      <button type="button" class="nav-pill" id="logoutTop">退出登录</button>
-    </nav>
-  </header>
-
-  <main class="auth-center">
-    <div class="auth-card" id="actCard" hidden>
-      <div class="dock-brand mono">ACTIVATE COURSE</div>
-      <h1>首次登录：开通课程</h1>
-      <p class="sub" id="actSub">正在用你注册时填写的激活码自动开通课程…</p>
-      <ol class="steps-mini"><li>填写激活码注册</li><li>邮箱确认</li><li class="is-on">自动开课</li></ol>
-      <div class="act-account"><span>当前账号：<b id="actEmail"></b></span><button type="button" class="link-btn" id="switchAcct">换个账号</button></div>
-      <div class="msg" id="autoMsg"></div>
-      <div id="manualArea" hidden>
-      <div class="act-note">
-        <p class="pay-email-note"><b>请使用付款时的 Email。</b>当前登录的 Email 必须和付款时的 Email 一致，否则激活码会验证失败。</p>
-        <p>激活码区分大小写，请按邮件原样输入。激活码有效期 30 天（从付款成功当天算），过期请联系客服补发。</p>
-        <p>没收到激活码、激活码过期或无法激活，请联系客服：<span class="support-contact"></span>，并附上付款 Email 和订单截图。</p>
-      </div>
-      <form id="actForm">
-        <div class="fg">
-          <label for="code">激活码</label>
-          <input id="code" type="text" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="请输入激活码">
-        </div>
-        <button class="btn-primary" id="submitBtn" type="submit">验证激活码并开通课程</button>
-        <div class="msg" id="msgBox"></div>
-      </form>
-      </div>
-    </div>
-  </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="auth-common.js"></script>
+  <meta name="robots" content="noindex">
+  <title>进入课程｜M Branding.aigc · AI 分身视频实战课</title>
   <script>
-    (async function () {
-      // Session may arrive from the e-mail confirmation link (#access_token...), handled by detectSessionInUrl.
-      const { session, enrollment } = await window.checkActiveEnrollment();
-      if (!session) { location.replace("./login.html"); return; }
-      if (enrollment) { location.replace("./index.html"); return; } // already activated: straight in
-      if (location.hash) history.replaceState(null, "", location.pathname);
-      document.getElementById("actEmail").textContent = session.user.email || "";
-      const cfgc = window.COURSE_CONFIG;
-      const supportLink = () => {
-        const a = document.createElement("a");
-        a.className = "support-link"; a.href = cfgc.SUPPORT_URL; a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.textContent = "WhatsApp " + cfgc.SUPPORT_LABEL;
-        return a;
-      };
-      document.querySelectorAll(".support-contact").forEach(el => { el.textContent = ""; el.appendChild(supportLink()); });
-      document.getElementById("actCard").hidden = false;
-      const out = async () => { await window.sb.auth.signOut(); location.replace("./login.html"); };
-      document.getElementById("logoutTop").addEventListener("click", out);
-      document.getElementById("switchAcct").addEventListener("click", out);
-      const form = document.getElementById("actForm");
-      const btn = document.getElementById("submitBtn");
-      const msg = document.getElementById("msgBox");
-      // T-22c: first login auto-activation with the code saved at sign-up (user_metadata, else localStorage).
-      // At most ONE automatic try per login (activate-course: 5 tries / 15 min); manual form is the fallback.
-      const sub = document.getElementById("actSub");
-      const autoMsg = document.getElementById("autoMsg");
-      const manual = document.getElementById("manualArea");
-      const showManual = (note, isErr) => {
-        sub.textContent = "请在下方输入付款后收到的激活码开通课程。输入一次即可，之后登录直接进入。";
-        autoMsg.className = note ? ("msg " + (isErr ? "is-err" : "is-ok")) : "msg";
-        autoMsg.textContent = note || "";
-        if (note && isErr) { autoMsg.appendChild(supportLink()); autoMsg.append("。也可以核对下方激活码后重新提交。"); }
-        manual.hidden = false;
-      };
-      const pending = window.getPendingCode(session);
-      if (pending && window.autoActivateAllowed(session.user.id)) {
-        window.markAutoActivateTried(session.user.id);
-        autoMsg.className = "msg"; autoMsg.textContent = "正在验证激活码…";
-        try {
-          const r = await window.activateCourse(pending);
-          window.clearPendingCode();
-          autoMsg.className = "msg is-ok";
-          autoMsg.textContent = r.already ? window.ACT_ALREADY_MSG : "激活成功，课程已开通，正在进入课程…";
-          setTimeout(() => location.replace("./index.html"), 900);
-          return;
-        } catch (err) {
-          if (err.reason === "auth") { await out(); return; }
-          document.getElementById("code").value = pending;
-          showManual("自动开通失败：" + window.ACT_FAIL_MSG + "：", true);
-        }
-      } else if (pending) {
-        document.getElementById("code").value = pending;
-        showManual("自动开通未成功：" + window.ACT_FAIL_MSG + "：", true);
-      } else {
-        showManual("没有找到注册时填写的激活码，请在下方手动输入。", false);
-      }
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        msg.className = "msg"; msg.textContent = "";
-        window.setBtnLoading(btn, true, "正在验证激活码…");
-        try {
-          const r = await window.activateCourse(document.getElementById("code").value);
-          window.clearPendingCode();
-          msg.className = "msg is-ok";
-          msg.textContent = r.already ? window.ACT_ALREADY_MSG : "激活成功，课程已开通，正在进入课程…";
-          btn.textContent = "正在进入课程…";
-          setTimeout(() => location.replace("./index.html"), 900);
-        } catch (err) {
-          if (err.reason === "auth") { await out(); return; }
-          // Same sentence for every failure (invalid, expired, code used, e-mail mismatch, too many tries, network...).
-          msg.className = "msg is-err";
-          msg.textContent = window.ACT_FAIL_MSG + "：";
-          msg.appendChild(supportLink());
-          window.setBtnLoading(btn, false, "验证激活码并开通课程");
-        }
-      });
-    })();
+    // T-25: the first-login activation page is gone. Old links and confirmation e-mails that still point here
+    // are forwarded to index.html with the query and #hash kept (the hash carries the e-mail confirmation session).
+    location.replace("./index.html" + location.search + location.hash);
   </script>
+  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#232018;color:#efe3c2;font:14px/1.6 "IBM Plex Mono",monospace;letter-spacing:.08em}a{color:inherit}</style>
+</head>
+<body>
+  <p>正在进入课程… <a href="./index.html">没有跳转请点这里</a></p>
 </body>
 </html>
