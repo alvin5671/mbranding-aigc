@@ -1,3 +1,4 @@
+// ===== T-25c: 注册时由服务端（register-pending-code）核对激活码并存码；下面的开关仅作记录，前端不再直连 HeyAIGC =====
 // ===== T-22d: HeyAIGC 激活码核对（注册前）环境开关 =====
 // 只改下面这一行即可切换：
 //   "staging"    -> https://staging-management-api.heyaigc.com （测试；真实学员的码在这里核对不过，会全部被挡）
@@ -78,23 +79,24 @@ window.HEYAIGC_BASES = {
   };
   window.markAutoActivateTried = function (userId) { try { sessionStorage.setItem(AUTO_FLAG, String(userId)); } catch (_) {} };
 
-  // T-22d: check e-mail + code with HeyAIGC BEFORE creating the account (verify only, does not use up the code;
-  // the server re-checks and claims it via activate-course, see ensureEnrollment). Only HTTP 2xx + status === true passes.
+  // T-25c: the e-mail + code are checked BEFORE creating the account by OUR server (Edge Function
+  // register-pending-code), which asks HeyAIGC production and, only on status:true, stores {email, code} server-side
+  // so activate-course can open the course after login on ANY device. The code is never sent back to the browser.
+  // (HEYAIGC_ENV above is kept for reference only; the server decides the HeyAIGC environment.)
   window.VERIFY_FAIL_MSG = "激活码不正确或与付款 Email 不符，请核对后再试。";
   window.VERIFY_UNAVAILABLE_MSG = "暂时无法核对激活码，请稍后再试或联系客服。";
-  window.VERIFY_TIMEOUT_MS = 10000;
+  window.VERIFY_TIMEOUT_MS = 15000;
+  window.REGISTER_ENDPOINT = cfg.REGISTER_ENDPOINT || (String(cfg.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/register-pending-code");
   window.verifyActivationCode = async function (email, code) {
-    const base = window.HEYAIGC_BASES[window.HEYAIGC_ENV];
     const unavailable = () => { const e = new Error(window.VERIFY_UNAVAILABLE_MSG); e.kind = "unavailable"; return e; };
-    if (!base) throw unavailable();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), window.VERIFY_TIMEOUT_MS);
     let res, data = null;
     try {
-      res = await fetch(base + "/api/publicFunnel/verifyUserActivationCode", {
+      res = await fetch(window.REGISTER_ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_activation_code_user_email: email, user_activation_code_code: code }),
+        headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ email: email, code: code }),
         signal: ctrl.signal
       });
       data = await res.json().catch(() => null);
@@ -103,10 +105,11 @@ window.HEYAIGC_BASES = {
     } finally {
       clearTimeout(timer);
     }
-    if (res.ok && data && data.status === true) return true;
-    if (res.status >= 500 || res.status === 429 || (res.ok && !data)) throw unavailable();
-    // 4xx business error or status:false (ACTIVATION_CODE_INVALID_OR_EXPIRED, INVALID_ACTIVATION_CODE, ...)
-    const e = new Error(window.VERIFY_FAIL_MSG); e.kind = "invalid"; throw e;
+    if (res.ok && data && data.ok === true) return true;
+    if (res.status === 400 && data && data.code === "INVALID") {
+      const e = new Error(window.VERIFY_FAIL_MSG); e.kind = "invalid"; throw e;
+    }
+    throw unavailable(); // 5xx / 503 UNAVAILABLE (incl. rate limit) / anything unexpected
   };
 
   // T-25: emailRedirectTo stays activate.html on purpose: it is already in the Supabase redirect allow-list,
@@ -169,19 +172,20 @@ window.HEYAIGC_BASES = {
     btn.setAttribute("aria-busy", loading ? "true" : "false");
     if (text) btn.textContent = text;
   };
-  // T-25: open the course with no activation page. If the logged-in user has no active enrollment yet,
+  // T-25 / T-25c: open the course with no activation page. If the logged-in user has no active enrollment yet,
   // silently ask the server (activate-course) to redeem the code saved at sign-up. The SERVER re-verifies the
   // code with HeyAIGC for the JWT's confirmed e-mail and writes the enrollment; the browser never grants access.
   // At most one automatic try per login/tab (activate-course is rate limited: 5 per 15 min).
-  // Returns { session, enrollment, state: "none" | "active" | "auth" | "failed" | "no_code" }.
+  // Returns { session, enrollment, state: "none" | "active" | "auth" | "failed" }.
   window.COURSE_OPEN_FAIL_MSG = "课程暂时无法开通，请联系客服并附上付款 Email 和订单截图";
   window.ensureEnrollment = async function () {
     const first = await window.checkActiveEnrollment();
     if (!first.session) return { session: null, enrollment: null, state: "none" };
     if (first.enrollment) return { session: first.session, enrollment: first.enrollment, state: "active" };
     const session = first.session;
+    // T-25c: even with no code on this device, ask the server: it also tries the code it stored at sign-up
+    // for this account's confirmed e-mail (and re-verifies it with HeyAIGC before enrolling).
     const code = window.getPendingCode(session);
-    if (!code) return { session, enrollment: null, state: "no_code" };
     if (!window.autoActivateAllowed(session.user.id)) return { session, enrollment: null, state: "failed" };
     window.markAutoActivateTried(session.user.id);
     try {
