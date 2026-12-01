@@ -23,7 +23,7 @@
     <div class="auth-card">
       <div class="dock-brand mono">STUDENT LOGIN</div>
       <h1>学员登录</h1>
-      <p class="sub">输入你注册时使用的邮箱和密码。第一次登录会用注册时填写的激活码自动开通课程，之后登录直接进入。</p>
+      <p class="sub">输入你注册时使用的邮箱和密码，登录后直接进入课程。</p>
       <form id="loginForm">
         <div class="fg">
           <label for="email">邮箱</label>
@@ -50,7 +50,7 @@
     (async function () {
       const { session, enrollment } = await window.checkActiveEnrollment();
       if (session) {
-        location.replace(enrollment ? "./index.html" : "./activate.html");
+        location.replace("./index.html"); // T-25: index.html opens the course
         return;
       }
       const form = document.getElementById("loginForm");
@@ -88,9 +88,8 @@
             throw new Error("邮箱或密码不正确，请检查后再试。");
           }
           window.markFreshLogin();
-          const check = await window.checkActiveEnrollment();
-          // First login (no active enrollment yet) -> activate.html (auto-activates with the code saved at sign-up).
-          location.replace(check.enrollment ? "./index.html" : "./activate.html");
+          // T-25: straight to the course; index.html opens it (server redeems the sign-up code if needed).
+          location.replace("./index.html");
         } catch (err) {
           msg.className = "msg is-err";
           msg.textContent = err.message || "登录失败，请重试。";
