@@ -1076,3 +1076,19 @@ a.hs,a.hs-label{text-decoration:none;color:inherit}
 .support-tip{margin-top:6px;font-size:12.5px;line-height:1.6;opacity:.95}
 .support-link{color:#1B5E4A;font-weight:700;text-decoration:underline;white-space:nowrap}
 .msg.is-err .support-link{color:inherit}
+
+/* T-23: password visibility toggle */
+.pwd-wrap{position:relative}
+.pwd-wrap>input{padding-right:44px}
+.pwd-toggle{
+  position:absolute;top:0;right:0;bottom:0;
+  width:40px;min-width:40px;min-height:40px;
+  display:grid;place-items:center;
+  color:var(--ink-2);border-radius:10px;z-index:1;
+}
+.pwd-toggle:hover,.pwd-toggle:focus-visible{color:var(--accent)}
+.pwd-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pwd-toggle svg{width:20px;height:20px;display:block;pointer-events:none}
+.pwd-toggle .pwd-icon-hide{display:none}
+.pwd-toggle.is-on .pwd-icon-show{display:none}
+.pwd-toggle.is-on .pwd-icon-hide{display:block}
