@@ -1,3 +1,13 @@
+// ===== T-22d: HeyAIGC 激活码核对（注册前）环境开关 =====
+// 只改下面这一行即可切换：
+//   "staging"    -> https://staging-management-api.heyaigc.com （测试；真实学员的码在这里核对不过，会全部被挡）
+//   "production" -> https://management-api.heyaigc.com         （正式；HeyAIGC 说 Stripe account 设置完成后才可用）
+// 上线给真实学员前，必须先确认正式接口可用，再改成 "production"。
+window.HEYAIGC_ENV = "production";
+window.HEYAIGC_BASES = {
+  staging: "https://staging-management-api.heyaigc.com",
+  production: "https://management-api.heyaigc.com"
+};
 (function () {
   const cfg = window.COURSE_CONFIG;
   if (!window.supabase || !cfg) {
@@ -66,10 +76,44 @@
   };
   window.markAutoActivateTried = function (userId) { try { sessionStorage.setItem(AUTO_FLAG, String(userId)); } catch (_) {} };
 
-  window.signUpAccount = async function ({ email, password, activationCode }) {
+  // T-22d: check e-mail + code with HeyAIGC BEFORE creating the account (verify only, does not use up the code;
+  // the code is still claimed on first login by activate-course). Only HTTP 2xx + status === true passes.
+  window.VERIFY_FAIL_MSG = "激活码不正确或与付款 Email 不符，请核对后再试。";
+  window.VERIFY_UNAVAILABLE_MSG = "暂时无法核对激活码，请稍后再试或联系客服。";
+  window.VERIFY_TIMEOUT_MS = 10000;
+  window.verifyActivationCode = async function (email, code) {
+    const base = window.HEYAIGC_BASES[window.HEYAIGC_ENV];
+    const unavailable = () => { const e = new Error(window.VERIFY_UNAVAILABLE_MSG); e.kind = "unavailable"; return e; };
+    if (!base) throw unavailable();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), window.VERIFY_TIMEOUT_MS);
+    let res, data = null;
+    try {
+      res = await fetch(base + "/api/publicFunnel/verifyUserActivationCode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_activation_code_user_email: email, user_activation_code_code: code }),
+        signal: ctrl.signal
+      });
+      data = await res.json().catch(() => null);
+    } catch (_) {
+      throw unavailable(); // network error, timeout, CORS failure
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.ok && data && data.status === true) return true;
+    if (res.status >= 500 || res.status === 429 || (res.ok && !data)) throw unavailable();
+    // 4xx business error or status:false (ACTIVATION_CODE_INVALID_OR_EXPIRED, INVALID_ACTIVATION_CODE, ...)
+    const e = new Error(window.VERIFY_FAIL_MSG); e.kind = "invalid"; throw e;
+  };
+
+  window.signUpAccount = async function ({ email, password, activationCode, onStage }) {
     const code = window.normalizeActCode(activationCode);
     if (!code) throw new Error("请输入激活码。");
     const cleanEmail = (email || "").trim().toLowerCase();
+    if (onStage) onStage("verify");
+    await window.verifyActivationCode(cleanEmail, code); // throws -> registration blocked, signUp NOT called
+    if (onStage) onStage("signup");
     const { data, error } = await window.sb.auth.signUp({
       email: cleanEmail,
       password,
