@@ -332,7 +332,7 @@
       <div class="dock-hd">
         <div>
           <div class="dock-brand mono">M BRANDING.AIGC · 学员入口</div>
-          <div class="dock-sub">请使用付款时的 Email 注册；首次登录输入激活码开课</div>
+          <div class="dock-sub">请使用付款时的 Email 和激活码注册，确认邮件后登录即自动开课</div>
         </div>
         <button type="button" class="dock-close" id="closeLoginDockBtn" aria-label="关闭登录窗口">✕</button>
       </div>
@@ -365,6 +365,10 @@
             <div class="fg">
               <label for="drEmail">付款时的 Email</label>
               <input id="drEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+            </div>
+            <div class="fg">
+              <label for="drCode">激活码</label>
+              <input id="drCode" type="text" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="付款后收到的激活码（区分大小写）">
             </div>
             <div class="fg">
               <label for="drPwd">设置密码（至少 8 位）</label>
@@ -573,8 +577,9 @@
             if (error.code === "email_not_confirmed" || /not confirmed/i.test(error.message || "")) throw new Error("这个邮箱还没确认，请先点击确认邮件里的链接。");
             throw new Error("邮箱或密码不正确，请重试。");
           }
+          window.markFreshLogin();
           const check = await window.checkActiveEnrollment();
-          // First login (no active enrollment yet) -> activation code page.
+          // First login (no active enrollment yet) -> activate.html, which auto-activates with the code saved at sign-up.
           if (!check.enrollment) { location.replace("./activate.html"); return; }
           location.reload();
         } catch (err) {
@@ -592,12 +597,16 @@
         msg.className = "msg";
         const email = document.getElementById("drEmail").value.trim().toLowerCase();
         const password = document.getElementById("drPwd").value;
+        const activationCode = window.normalizeActCode(document.getElementById("drCode").value);
+        if (!activationCode) {
+          msg.className = "msg is-err"; msg.textContent = "请输入激活码。"; return;
+        }
         if (password !== document.getElementById("drPwd2").value) {
           msg.className = "msg is-err"; msg.textContent = "两次输入的密码不一致，请确认。"; return;
         }
         window.setBtnLoading(btn, true, "正在注册…");
         try {
-          const { needsConfirm, existing } = await window.signUpAccount({ email, password });
+          const { needsConfirm, existing } = await window.signUpAccount({ email, password, activationCode });
           if (existing) {
             msg.className = "msg is-err"; msg.textContent = window.EXISTING_EMAIL_MSG;
             window.setBtnLoading(btn, false, "注册账号 →"); return;
@@ -605,7 +614,7 @@
           if (!needsConfirm) { location.replace("./activate.html"); return; }
           e.target.reset();
           msg.className = "msg is-ok";
-          msg.textContent = "确认邮件已发送到 " + email + "。点击邮件里的链接后登录，并输入激活码开通课程。";
+          msg.textContent = "确认邮件已发送到 " + email + "。点击邮件里的链接确认后登录，课程会自动开通。";
           window.setBtnLoading(btn, false, "注册账号 →");
         } catch (err) {
           msg.className = "msg is-err";
