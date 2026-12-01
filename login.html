@@ -23,7 +23,7 @@
     <div class="auth-card">
       <div class="dock-brand mono">STUDENT LOGIN</div>
       <h1>学员登录</h1>
-      <p class="sub">输入你注册时使用的邮箱和密码。第一次登录需要输入激活码开通课程，之后登录直接进入。</p>
+      <p class="sub">输入你注册时使用的邮箱和密码。第一次登录会用注册时填写的激活码自动开通课程，之后登录直接进入。</p>
       <form id="loginForm">
         <div class="fg">
           <label for="email">邮箱</label>
@@ -87,8 +87,9 @@
             }
             throw new Error("邮箱或密码不正确，请检查后再试。");
           }
+          window.markFreshLogin();
           const check = await window.checkActiveEnrollment();
-          // First login (no active enrollment yet) -> activation code page.
+          // First login (no active enrollment yet) -> activate.html (auto-activates with the code saved at sign-up).
           location.replace(check.enrollment ? "./index.html" : "./activate.html");
         } catch (err) {
           msg.className = "msg is-err";
