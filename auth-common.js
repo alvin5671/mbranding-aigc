@@ -130,3 +130,39 @@
     return { session, enrollment };
   };
 })();
+
+/* T-23: password visibility toggle. Independent of Supabase. */
+(function () {
+  var EYE_SHOW = '<svg class="pwd-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_HIDE = '<svg class="pwd-icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.58 10.58a3 3 0 1 0 4.24 4.24"/><path d="M9.36 5.24A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a18.3 18.3 0 0 1-2.16 3.19"/><path d="M6.61 6.61C3.94 8.39 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.39-1.61"/></svg>';
+
+  window.initPasswordToggles = function (root) {
+    (root || document).querySelectorAll('input[type="password"]').forEach(function (input) {
+      if (input.closest(".pwd-wrap")) return;
+      var wrap = document.createElement("div");
+      wrap.className = "pwd-wrap";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pwd-toggle";
+      btn.setAttribute("aria-label", "显示密码");
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = EYE_SHOW + EYE_HIDE;
+      btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      btn.addEventListener("click", function () {
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.classList.toggle("is-on", show);
+        btn.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+        btn.setAttribute("aria-pressed", show ? "true" : "false");
+      });
+      wrap.appendChild(btn);
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { window.initPasswordToggles(); });
+  } else {
+    window.initPasswordToggles();
+  }
+})();
