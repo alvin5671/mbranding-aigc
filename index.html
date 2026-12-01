@@ -11,29 +11,13 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
   <link id="portalCss" rel="stylesheet" href="portal.css">
   <style id="worksTplStyle">
-    /* T-22: works drawer — 3 category tabs + horizontal scroll-snap carousel. */
+    /* T-22b: three stacked category rows, each with its own horizontal scroll-snap. */
     .works-gallery{margin-top:4px}
-    .works-tabs{
-      display:flex;gap:8px;flex-wrap:nowrap;
-      margin:0 0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;
-      scrollbar-width:none;
-    }
-    .works-tabs::-webkit-scrollbar{display:none}
-    .works-tab{
-      flex:none;
-      font-family:inherit;font-size:13px;font-weight:700;
-      padding:7px 14px;border-radius:999px;
-      border:1px solid var(--line-light,#e4e2d8);
-      background:#fff;color:var(--ink,#1b1f1c);
-      cursor:pointer;white-space:nowrap;line-height:1.3;
-    }
-    .works-tab.is-on,.works-tab[aria-selected="true"]{
-      background:var(--accent,#1B5E4A);
-      border-color:var(--accent,#1B5E4A);
-      color:#fff;
-    }
-    .works-pane{display:none;position:relative}
-    .works-pane.is-on{display:block}
+    .works-sec{margin:20px 0 8px}
+    .works-sec:first-child{margin-top:0}
+    .works-sec-k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;color:var(--clay);text-transform:uppercase;margin:0 0 4px}
+    .works-sec h5{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--ink);line-height:1.3}
+    .works-pane{position:relative}
     .works-track{
       display:flex;gap:12px;
       overflow-x:auto;overflow-y:hidden;
@@ -53,7 +37,7 @@
     .dw-video-tpl{
       display:block;
       width:100%;
-      max-height:70vh;
+      max-height:46vh;
       height:auto;
       margin:12px auto 0;
       border-radius:12px;
@@ -644,12 +628,10 @@
           html: `
             <p style="font-size:13.5px;color:var(--ink-2);margin-bottom:14px">报名附送 1400 HeyAIGC 积分（720P 每支 420 积分），课程手把手教你在下面 3 种真实商业场景直接套用模板出片：</p>
             <div class="works-gallery">
-              <div class="works-tabs" role="tablist" aria-label="作品分类">
-                <button type="button" class="works-tab is-on" role="tab" aria-selected="true" data-cat="product">产品宣传</button>
-                <button type="button" class="works-tab" role="tab" aria-selected="false" data-cat="service">服务宣传</button>
-                <button type="button" class="works-tab" role="tab" aria-selected="false" data-cat="ip">IP 宣传</button>
-              </div>
-              <div class="works-pane is-on" data-cat="product" role="tabpanel">
+              <div class="works-sec">
+                <div class="works-sec-k">PRODUCT</div>
+                <h5>产品宣传</h5>
+                <div class="works-pane" data-cat="product">
                 <button type="button" class="works-arrow works-prev" aria-label="上一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
                 <div class="works-track">
                   <div class="dw-card">
@@ -703,7 +685,11 @@
                 </div>
                 <button type="button" class="works-arrow works-next" aria-label="下一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
               </div>
-              <div class="works-pane" data-cat="service" role="tabpanel">
+              </div>
+              <div class="works-sec">
+                <div class="works-sec-k">SERVICE</div>
+                <h5>服务宣传</h5>
+                <div class="works-pane" data-cat="service">
                 <button type="button" class="works-arrow works-prev" aria-label="上一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
                 <div class="works-track">
                   <div class="dw-card">
@@ -721,7 +707,11 @@
                 </div>
                 <button type="button" class="works-arrow works-next" aria-label="下一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
               </div>
-              <div class="works-pane" data-cat="ip" role="tabpanel">
+              </div>
+              <div class="works-sec">
+                <div class="works-sec-k">IP</div>
+                <h5>IP 宣传</h5>
+                <div class="works-pane" data-cat="ip">
                 <button type="button" class="works-arrow works-prev" aria-label="上一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
                 <div class="works-track">
                   <div class="dw-card">
@@ -750,6 +740,7 @@
                   </div>
                 </div>
                 <button type="button" class="works-arrow works-next" aria-label="下一支"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+              </div>
               </div>
             </div>
           `
@@ -874,27 +865,7 @@
       function initWorksGallery() {
         const root = drawerBody.querySelector(".works-gallery");
         if (!root) return;
-        const tabs = root.querySelectorAll(".works-tab");
         const panes = root.querySelectorAll(".works-pane");
-        function showCat(id) {
-          pauseDrawerVideos(root);
-          tabs.forEach(function (t) {
-            const on = t.dataset.cat === id;
-            t.classList.toggle("is-on", on);
-            t.setAttribute("aria-selected", on ? "true" : "false");
-          });
-          panes.forEach(function (p) {
-            const on = p.dataset.cat === id;
-            p.classList.toggle("is-on", on);
-            if (on) {
-              const track = p.querySelector(".works-track");
-              if (track) track.scrollLeft = 0;
-            }
-          });
-        }
-        tabs.forEach(function (t) {
-          t.addEventListener("click", function () { showCat(t.dataset.cat); });
-        });
         panes.forEach(function (p) {
           const track = p.querySelector(".works-track");
           const prev = p.querySelector(".works-prev");
