@@ -332,7 +332,7 @@
       <div class="dock-hd">
         <div>
           <div class="dock-brand mono">M BRANDING.AIGC · 学员入口</div>
-          <div class="dock-sub">请使用付款时的 Email 和激活码注册，确认邮件后登录即自动开课</div>
+          <div class="dock-sub">请使用付款时的 Email 和激活码注册，确认邮件后即可进入课程</div>
         </div>
         <button type="button" class="dock-close" id="closeLoginDockBtn" aria-label="关闭登录窗口">✕</button>
       </div>
@@ -420,12 +420,17 @@
       const portalCss = document.getElementById("portalCss");
       const courseStyle = document.getElementById("courseStyle");
 
-      const { session, enrollment } = await window.checkActiveEnrollment();
-
-      // T-15b: logged in but not yet activated -> first-login activation page.
+      // T-25: no activation page. A logged-in user without an enrollment is opened silently by the server
+      // (activate-course re-verifies the sign-up code with HeyAIGC); on failure show a plain message, no form.
+      let { session, enrollment } = await window.checkActiveEnrollment();
       if (session && !enrollment) {
-        location.replace("./activate.html");
-        return;
+        bootMask.textContent = "正在进入课程…";
+        const r = await window.ensureEnrollment();
+        session = r.session; enrollment = r.enrollment;
+        if (session && !enrollment) {
+          window.renderCourseOpenFail(bootMask, session.user.email || "");
+          return;
+        }
       }
 
       if (session && enrollment) {
@@ -578,9 +583,7 @@
             throw new Error("邮箱或密码不正确，请重试。");
           }
           window.markFreshLogin();
-          const check = await window.checkActiveEnrollment();
-          // First login (no active enrollment yet) -> activate.html, which auto-activates with the code saved at sign-up.
-          if (!check.enrollment) { location.replace("./activate.html"); return; }
+          // T-25: reload; the page gate opens the course (silently redeeming the sign-up code if needed).
           location.reload();
         } catch (err) {
           msg.className = "msg is-err";
@@ -613,10 +616,10 @@
             msg.className = "msg is-err"; msg.textContent = window.EXISTING_EMAIL_MSG;
             window.setBtnLoading(btn, false, "注册账号 →"); return;
           }
-          if (!needsConfirm) { location.replace("./activate.html"); return; }
+          if (!needsConfirm) { location.replace("./index.html"); return; }
           e.target.reset();
           msg.className = "msg is-ok";
-          msg.textContent = "确认邮件已发送到 " + email + "。点击邮件里的链接确认后登录，课程会自动开通。";
+          msg.textContent = "确认邮件已发送到 " + email + "。点击邮件里的链接确认后，就可以直接进入课程。";
           window.setBtnLoading(btn, false, "注册账号 →");
         } catch (err) {
           msg.className = "msg is-err";
