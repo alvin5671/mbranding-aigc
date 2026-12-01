@@ -15,24 +15,74 @@
   // T-15b: account = email + self-set password (Supabase Auth).
   // Course access = server-side activation (Edge Function activate-course -> HeyAIGC).
   // Elvin 11-30: one message for every activation failure; the real reason is only in server logs.
-  window.ACT_FAIL_MSG = "激活码无效或已过期，请联系客服";
+  // T-22c: still ONE message for every activation failure (server returns one generic code).
+  window.ACT_FAIL_MSG = "激活码不正确或与付款 Email 不符，请联系客服";
   window.ACT_ALREADY_MSG = "已开通，直接进入课程";
-  window.EXISTING_EMAIL_MSG = "这个 Email 已经注册过，请直接登录（忘记密码可以重设）。";
+  window.EXISTING_EMAIL_MSG = "这个 Email 已注册，请直接登录（忘记密码可以重设）。";
+  // T-22c: map Supabase Auth error codes to clear Chinese messages (sign-up).
+  window.authErrorMsg = function (error) {
+    const code = String((error && (error.code || error.error_code)) || "").toLowerCase();
+    const m = String((error && (error.message || error.msg)) || "").toLowerCase();
+    if (code === "email_address_invalid" || code === "validation_failed" && m.includes("email") || /email address .* is invalid|invalid format/.test(m))
+      return "Email 无效，请使用付款时的 Email。";
+    if (code === "user_already_exists" || code === "email_exists" || m.includes("already registered"))
+      return window.EXISTING_EMAIL_MSG;
+    if (code === "weak_password" || m.includes("password"))
+      return "密码太弱：至少 8 位，建议字母加数字，不要用常见密码。";
+    if (code === "over_email_send_rate_limit")
+      return "发送太频繁，请稍后再试。";
+    if (code === "over_request_rate_limit" || m.includes("rate") || (error && error.status === 429))
+      return "操作太频繁，请稍后再试。";
+    if (code === "signup_disabled" || code === "email_provider_disabled")
+      return "暂时无法注册，请联系客服。";
+    return "注册失败，请稍后再试。";
+  };
   window.pageUrl = function (name) { return new URL(name, location.href).href.split("#")[0].split("?")[0]; };
-  window.signUpAccount = async function ({ email, password }) {
+  // T-22c: activation code is collected at sign-up and redeemed automatically on first login.
+  // Codes are case-sensitive: only trim, never change case (same as activateCourse / activate-course).
+  window.normalizeActCode = function (v) { return String(v || "").trim(); };
+  const PENDING_KEY = "mb_pending_activation";
+  window.savePendingCode = function (email, code) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ email: String(email || "").trim().toLowerCase(), code: window.normalizeActCode(code) })); } catch (_) {}
+  };
+  window.clearPendingCode = function () { try { localStorage.removeItem(PENDING_KEY); } catch (_) {} };
+  // Code saved at sign-up: user_metadata first (works on any device), then same-device localStorage backup.
+  window.getPendingCode = function (session) {
+    const meta = (session && session.user && session.user.user_metadata) || {};
+    const fromMeta = window.normalizeActCode(meta.activation_code);
+    if (fromMeta) return fromMeta;
+    try {
+      const o = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+      const email = ((session && session.user && session.user.email) || "").toLowerCase();
+      if (o && o.code && o.email === email) return window.normalizeActCode(o.code);
+    } catch (_) {}
+    return "";
+  };
+  // At most ONE automatic activation attempt per login (activate-course is rate limited: 5 per 15 min).
+  const AUTO_FLAG = "mb_auto_act_tried";
+  window.markFreshLogin = function () { try { sessionStorage.removeItem(AUTO_FLAG); } catch (_) {} };
+  window.autoActivateAllowed = function (userId) {
+    try { return sessionStorage.getItem(AUTO_FLAG) !== String(userId); } catch (_) { return true; }
+  };
+  window.markAutoActivateTried = function (userId) { try { sessionStorage.setItem(AUTO_FLAG, String(userId)); } catch (_) {} };
+
+  window.signUpAccount = async function ({ email, password, activationCode }) {
+    const code = window.normalizeActCode(activationCode);
+    if (!code) throw new Error("请输入激活码。");
+    const cleanEmail = (email || "").trim().toLowerCase();
     const { data, error } = await window.sb.auth.signUp({
-      email: (email || "").trim().toLowerCase(),
+      email: cleanEmail,
       password,
-      options: { emailRedirectTo: window.pageUrl("activate.html") }
+      options: { emailRedirectTo: window.pageUrl("activate.html"), data: { activation_code: code } }
     });
     if (error) {
-      const m = (error.message || "").toLowerCase();
-      if (m.includes("password")) throw new Error("密码不符合要求：至少 8 位。");
-      if (m.includes("rate") || error.status === 429) throw new Error("操作太频繁，请稍后再试。");
-      throw new Error("注册失败，请稍后再试。");
+      const e = new Error(window.authErrorMsg(error));
+      e.code = error.code || "";
+      throw e;
     }
     // Supabase returns an obfuscated user with no identities when the e-mail is already registered.
     const existing = !!(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+    if (!existing) window.savePendingCode(cleanEmail, code);
     return { needsConfirm: !data.session, existing };
   };
   // Returns { ok: true, already?: boolean }. Throws Error with .reason "auth" (re-login) or "fail" (generic).
